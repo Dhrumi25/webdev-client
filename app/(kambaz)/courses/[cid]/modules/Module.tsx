@@ -1,10 +1,17 @@
 "use client";
+import * as client from "../../client";
 import { useModulesStore, type CourseModule } from "../../../store/modulesStore";
 import ModuleControlButtons from "./ModuleControlButtons";
 import Lesson from "./Lesson";
 
 export default function Module({ module }: { module: CourseModule }) {
-  const updateModule = useModulesStore((state) => state.updateModule);
+  const updateModuleInStore = useModulesStore((state) => state.updateModule);
+
+  const onUpdateModule = async (updated: CourseModule) => {
+    const saved = await client.updateModule(updated);
+    updateModuleInStore(saved);
+  };
+
   return (
     <li className="wd-module mb-5 overflow-hidden border border-neutral-400 p-0 text-xl">
       <div className="wd-title flex items-center justify-between bg-neutral-200 p-3 ps-2">
@@ -12,10 +19,13 @@ export default function Module({ module }: { module: CourseModule }) {
           <input
             className="w-1/2 rounded border border-neutral-300 px-2 py-1 text-base"
             defaultValue={module.name}
-            onChange={(e) => updateModule({ ...module, name: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
-                updateModule({ ...module, editing: false });
+                onUpdateModule({
+                  ...module,
+                  name: (e.target as HTMLInputElement).value,
+                  editing: false,
+                });
               }
             }}
           />

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import * as client from "../client";
 import { useAccountContext } from "../AccountContext";
 
 export default function Signup() {
@@ -9,23 +10,18 @@ export default function Signup() {
   const [password, setPassword] = useState("");
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
-  const signup = () => {
+
+  const signup = async () => {
     if (!username || !password) return;
-    setCurrentUser({
-      _id: crypto.randomUUID(),
-      username,
-      password,
-      firstName: "",
-      lastName: "",
-      email: "",
-      role: "STUDENT",
-      loginId: "",
-      section: "",
-      lastActivity: "",
-      totalActivity: "",
-    });
-    router.push("/account/profile");
+    try {
+      const current = await client.signup({ username, password });
+      setCurrentUser(current);
+      router.push("/account/profile");
+    } catch {
+      // username taken
+    }
   };
+
   return (
     <div id="wd-signup-screen">
       <h3>Sign up</h3>
