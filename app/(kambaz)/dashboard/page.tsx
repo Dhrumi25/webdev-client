@@ -1,97 +1,49 @@
 "use client";
 import { useEffect, useState } from "react";
 import CourseCard from "./CourseCard";
-import * as client from "../courses/client";
+import {
+  emptyCourse,
+  useCoursesStore,
+  type Course,
+} from "../store/coursesStore";
 import { useAccountContext } from "../account/AccountContext";
-
-type Course = {
-  _id: string;
-  name: string;
-  description: string;
-  image: string;
-};
-
-const emptyCourse: Course = {
-  _id: "0",
-  name: "New Course",
-  description: "New Description",
-  image: "/images/reactjs.jpg",
-};
+import * as client from "../courses/client";
 
 export default function Dashboard() {
-  const { currentUser } = useAccountContext();
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
+  const courses = useCoursesStore((state) => state.courses);
+  const setCourses = useCoursesStore((state) => state.setCourses);
   const [course, setCourse] = useState<Course>(emptyCourse);
-  const [showAllCourses, setShowAllCourses] = useState(false);
+  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
+  const { currentUser } = useAccountContext();
 
-  async function loadCourses() {
-    try {
-      const all = await client.fetchAllCourses();
-      let myIds = new Set<string>();
-      if (currentUser) {
-        const mine = await client.findMyCourses();
-        myIds = new Set(mine.map((c: Course) => c._id));
-      }
-      setEnrolledIds(myIds);
-      if (currentUser && !showAllCourses) {
-        setCourses(all.filter((c: Course) => myIds.has(c._id)));
-      } else {
-        setCourses(all);
-      }
-    } catch {
-      setCourses([]);
-    }
-  }
+  const reload = async () => {
+    setCourses(await client.fetchAllCourses());
+    const mine = await client.findMyCourses();
+    setEnrolledIds(mine.map((item: { _id: string }) => item._id));
+  };
 
   useEffect(() => {
-    void loadCourses();
-  }, [currentUser, showAllCourses]);
+    reload();
+  }, [currentUser]);
 
-  async function addCourse() {
-    try {
-      await client.createCourse(course);
-      await loadCourses();
-    } catch {
-      /* companion server may be down */
-    }
-  }
+  const onAddCourse = async () => {
+    await client.createCourse(course);
+    await reload();
+  };
 
-  async function updateCourse() {
+  const onUpdateCourse = async () => {
     await client.updateCourse(course);
-    await loadCourses();
-  }
+    await reload();
+  };
 
-  async function deleteCourse(courseId: string) {
+  const onDeleteCourse = async (courseId: string) => {
     await client.deleteCourse(courseId);
-    await loadCourses();
-  }
-
-  async function onEnrollToggle(courseId: string) {
-    if (!currentUser) return;
-    if (enrolledIds.has(courseId)) {
-      await client.unenrollFromCourse(currentUser._id, courseId);
-    } else {
-      await client.enrollIntoCourse(currentUser._id, courseId);
-    }
-    await loadCourses();
-  }
+    await reload();
+  };
 
   return (
     <div id="wd-dashboard">
-      <div className="flex items-center justify-between">
-        <h1 id="wd-dashboard-title">Dashboard</h1>
-        {currentUser && (
-          <button
-            type="button"
-            id="wd-enrollments-toggle"
-            className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-            onClick={() => setShowAllCourses(!showAllCourses)}
-          >
-            Enrollments
-          </button>
-        )}
-      </div>
+      <h1 id="wd-dashboard-title">Dashboard</h1>
       <hr />
       <h5 className="flex flex-wrap items-center gap-2">
         New Course
@@ -99,7 +51,7 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
           id="wd-add-new-course-click"
-          onClick={addCourse}
+          onClick={onAddCourse}
         >
           Add
         </button>
@@ -107,7 +59,7 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
           id="wd-update-course-click"
-          onClick={updateCourse}
+          onClick={onUpdateCourse}
         >
           Update
         </button>
@@ -122,7 +74,9 @@ export default function Dashboard() {
         className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
         rows={3}
         value={course.description}
-        onChange={(e) => setCourse({ ...course, description: e.target.value })}
+        onChange={(e) =>
+          setCourse({ ...course, description: e.target.value })
+        }
         id="wd-course-description"
       />
       <hr />
@@ -136,10 +90,10 @@ export default function Dashboard() {
           <CourseCard
             key={c._id}
             course={c}
+            enrolledIds={enrolledIds}
+            onChange={reload}
             onEdit={() => setCourse(c)}
-            onDelete={() => deleteCourse(c._id)}
-            enrolled={currentUser ? enrolledIds.has(c._id) : undefined}
-            onEnrollToggle={currentUser ? () => onEnrollToggle(c._id) : undefined}
+            onDelete={() => onDeleteCourse(c._id)}
           />
         ))}
       </div>
