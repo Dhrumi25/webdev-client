@@ -19,7 +19,6 @@ export default function Signup() {
       setCurrentUser(current);
       router.push("/account/profile");
     } catch {
-      // username taken
     }
   };
 

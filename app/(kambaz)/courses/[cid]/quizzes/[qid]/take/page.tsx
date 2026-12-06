@@ -25,7 +25,6 @@ export default function TakeQuiz() {
           setSubmitted(true);
         }
       } catch {
-        // no attempt yet
       }
     };
     void load();
