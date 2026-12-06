@@ -5,8 +5,8 @@ import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
 import { useCoursesStore } from "../../store/coursesStore";
-import { useEnrollmentsStore } from "../../store/enrollmentsStore";
 import { useAccountContext } from "../../account/AccountContext";
+import * as client from "../client";
 
 export default function CoursesLayout({
   children,
@@ -19,19 +19,24 @@ export default function CoursesLayout({
   const course = courses.find((c) => c._id === courseId);
   const [showCourseNav, setShowCourseNav] = useState(true);
   const { currentUser } = useAccountContext();
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
   const router = useRouter();
 
   useEffect(() => {
-    if (currentUser && courseId) {
-      const isEnrolled = enrollments.some(
-        (e) => e.user === currentUser._id && e.course === courseId,
-      );
-      if (!isEnrolled) {
+    const checkAccess = async () => {
+      if (!currentUser || !courseId) return;
+      if (currentUser.role === "FACULTY") return;
+      try {
+        const myCourses = await client.findMyCourses();
+        const isEnrolled = myCourses.some((c: { _id: string }) => c._id === courseId);
+        if (!isEnrolled) {
+          router.push("/dashboard");
+        }
+      } catch {
         router.push("/dashboard");
       }
-    }
-  }, [currentUser, courseId, enrollments, router]);
+    };
+    void checkAccess();
+  }, [currentUser, courseId, router]);
 
   return (
     <div id="wd-courses">
