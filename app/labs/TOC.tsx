@@ -12,8 +12,9 @@ const LINKS = [
   { href: "/labs/lab4", id: "wd-lab4-link", label: "Lab 4", match: (p: string) => p.includes("/lab4") },
   { href: "/labs/lab5", id: "wd-lab5-link", label: "Lab 5", match: () => false },
   { href: "/labs/lab6", id: "wd-lab6-link", label: "Lab 6", match: (p: string) => p.includes("/lab6") },
-  { href: "https://github.com/Dhrumi25/webdev-server/tree/ch6", id: "wd-server-github-link", label: "Server GitHub", match: () => false },
-  { href: "https://webdev-server-ch6-fmez.onrender.com", id: "wd-server-url-link", label: "Server URL", match: () => false },
+  { href: "https://github.com/Dhrumi25/webdev-client/tree/project", id: "wd-frontend-github-link", label: "Frontend GitHub", match: () => false },
+  { href: "https://github.com/Dhrumi25/webdev-server/tree/project", id: "wd-server-github-link", label: "Server GitHub", match: () => false },
+  { href: "https://webdev-server-project-mi0b.onrender.com", id: "wd-server-url-link", label: "Server URL", match: () => false },
   { href: "/", id: "wd-kambaz-link", label: "Kambaz", match: () => false },
   { href: "/book/ch1", id: "wd-toc-book-link", label: "Chapter 1", match: () => false },
   { href: "https://kambaz.dev/book/ch3", id: "wd-book-ch3-link", label: "Book Ch3", match: () => false },
@@ -23,7 +24,7 @@ export default function TOC() {
   const pathname = usePathname() ?? "";
   return (
     <div id="wd-toc" className="p-2">
-      <p className="font-semibold">Dhrumi Ajaybhai Patel</p>
+      <p className="font-semibold">Dhrumi Ajaybhai Patel — CS 5610-09</p>
       <ul className="m-0 list-none p-0">
         {LINKS.map((link) => {
           const active = link.match(pathname);
