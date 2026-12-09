@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import * as client from "../../../../client";
+import RichTextEditor from "../../../../../quizzes/RichTextEditor";
 import type { Quiz } from "../../../../../quizzes/types";
 
 export default function QuizEditorDetails() {
@@ -54,12 +55,10 @@ export default function QuizEditorDetails() {
       </div>
       <div className="mb-4">
         <label htmlFor="wd-quiz-description" className="mb-1 block font-medium">Description</label>
-        <textarea
+        <RichTextEditor
           id="wd-quiz-description"
-          rows={5}
-          className="w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
           value={quiz.description}
-          onChange={(e) => update("description", e.target.value)}
+          onChange={(value) => update("description", value)}
         />
       </div>
       <div className="mb-4 grid max-w-2xl grid-cols-2 gap-4">

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { v4 as uuidv4 } from "uuid";
 import * as client from "../../../../../client";
+import RichTextEditor from "../../../../../../quizzes/RichTextEditor";
 import type { Quiz, Question, Choice } from "../../../../../../quizzes/types";
 
 function emptyQuestion(): Question {
@@ -169,12 +170,10 @@ export default function QuizEditorQuestions() {
         </div>
         <div className="mb-3">
           <label htmlFor="wd-question-body" className="mb-1 block text-sm font-medium">Question</label>
-          <textarea
+          <RichTextEditor
             id="wd-question-body"
-            rows={3}
-            className="w-full rounded border border-neutral-300 px-2 py-1"
             value={draft.question}
-            onChange={(e) => updateDraft("question", e.target.value)}
+            onChange={(value) => updateDraft("question", value)}
           />
         </div>
 
@@ -304,7 +303,10 @@ export default function QuizEditorQuestions() {
                   <span className="text-sm text-neutral-500">
                     ({question.type.replace(/_/g, " ")}, {question.points} pts)
                   </span>
-                  <p className="m-0 text-sm text-neutral-700">{question.question}</p>
+                  <div
+                    className="m-0 text-sm text-neutral-700"
+                    dangerouslySetInnerHTML={{ __html: question.question }}
+                  />
                 </div>
                 <div className="flex gap-2">
                   <button

@@ -56,7 +56,11 @@ export default function TakeQuiz() {
         <QuizTaker
           quiz={quiz}
           mode="results"
-          result={{ score: existingAttempt.score, answers: existingAttempt.answers }}
+          result={{
+            score: existingAttempt.score,
+            answers: existingAttempt.answers,
+            submittedAt: existingAttempt.submittedAt,
+          }}
         />
       ) : (
         <QuizTaker quiz={quiz} mode="take" onSubmit={onSubmit} />

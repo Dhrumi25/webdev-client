@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import * as client from "../../../client";
+import QuizTaker from "./QuizTaker";
 import { useAccountContext } from "../../../../account/AccountContext";
 import type { Quiz } from "../../../../quizzes/types";
 
@@ -21,6 +22,7 @@ export default function QuizDetails() {
 
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [attemptInfo, setAttemptInfo] = useState<{ count: number; allowed: number } | null>(null);
+  const [existingAttempt, setExistingAttempt] = useState<any>(null);
 
   const load = async () => {
     const data = await client.findQuizById(quizId);
@@ -31,6 +33,12 @@ export default function QuizDetails() {
         count,
         allowed: data.multipleAttempts ? data.howManyAttempts : 1,
       });
+      try {
+        const last = await client.fetchLastAttempt(quizId);
+        setExistingAttempt(last);
+      } catch {
+        setExistingAttempt(null);
+      }
     }
   };
 
@@ -41,6 +49,13 @@ export default function QuizDetails() {
   if (!quiz) return null;
 
   const points = quiz.questions.reduce((s, q) => s + (q.points || 0), 0);
+  const attemptsLeft = attemptInfo ? attemptInfo.count < attemptInfo.allowed : true;
+
+  const onSubmit = async (answers: { questionId: string; answer: any }[]) => {
+    const attempt = await client.submitAttempt(quizId, answers);
+    setExistingAttempt(attempt);
+    await load();
+  };
 
   return (
     <div id="wd-quiz-details">
@@ -131,22 +146,62 @@ export default function QuizDetails() {
         </>
       ) : (
         <div>
-          <p>
+          <p className="mb-4 text-neutral-600">
             {quiz.questions.length} Questions · {points} Points
           </p>
-          {attemptInfo && attemptInfo.count >= attemptInfo.allowed ? (
+          {attemptsLeft ? (
+            existingAttempt ? (
+              <div className="mb-4">
+                <p id="wd-quiz-attempt-notice" className="mb-2 text-sm text-neutral-600">
+                  You have a previous attempt. Your last result is shown below, or start a new attempt.
+                </p>
+                <button
+                  type="button"
+                  id="wd-start-quiz-btn"
+                  className="mb-4 rounded bg-red-600 px-4 py-1.5 text-sm font-medium text-white"
+                  onClick={() => router.push(`/courses/${courseId}/quizzes/${quizId}/take`)}
+                >
+                  Take Quiz Again
+                </button>
+                <QuizTaker
+                  quiz={quiz}
+                  mode="results"
+                  result={{
+                    score: existingAttempt.score,
+                    answers: existingAttempt.answers,
+                    submittedAt: existingAttempt.submittedAt,
+                  }}
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                id="wd-start-quiz-btn"
+                className="rounded bg-red-600 px-4 py-1.5 text-sm font-medium text-white"
+                onClick={() => router.push(`/courses/${courseId}/quizzes/${quizId}/take`)}
+              >
+                Start Quiz
+              </button>
+            )
+          ) : existingAttempt ? (
+            <div>
+              <p id="wd-quiz-no-attempts-left" className="mb-3 text-neutral-600">
+                You have used all your attempts for this quiz. Here is your last result:
+              </p>
+              <QuizTaker
+                quiz={quiz}
+                mode="results"
+                result={{
+                  score: existingAttempt.score,
+                  answers: existingAttempt.answers,
+                  submittedAt: existingAttempt.submittedAt,
+                }}
+              />
+            </div>
+          ) : (
             <p id="wd-quiz-no-attempts-left" className="text-neutral-600">
               You have used all your attempts for this quiz.
             </p>
-          ) : (
-            <button
-              type="button"
-              id="wd-start-quiz-btn"
-              className="rounded bg-red-600 px-4 py-1.5 text-sm font-medium text-white"
-              onClick={() => router.push(`/courses/${courseId}/quizzes/${quizId}/take`)}
-            >
-              Start Quiz
-            </button>
           )}
         </div>
       )}

@@ -21,7 +21,7 @@ function QuestionRenderer({
       <p className="mb-2 font-semibold">
         {question.title} <span className="text-sm text-neutral-500">({question.points} pts)</span>
       </p>
-      <p className="mb-3">{question.question}</p>
+      <div className="mb-3" dangerouslySetInnerHTML={{ __html: question.question }} />
 
       {question.type === "MULTIPLE_CHOICE" &&
         question.choices?.map((choice) => (
@@ -83,7 +83,7 @@ export default function QuizTaker({
   quiz: Quiz;
   mode: "take" | "preview" | "results";
   onSubmit?: (answers: Answer[]) => void;
-  result?: { score: number; answers: GradedAnswer[] } | null;
+  result?: { score: number; answers: GradedAnswer[]; submittedAt?: string } | null;
 }) {
   const [answers, setAnswers] = useState<Record<string, any>>({});
 
@@ -104,11 +104,31 @@ export default function QuizTaker({
   if (mode === "results" && result) {
     return (
       <div id="wd-quiz-results">
-        <h3 className="mb-2 text-lg font-semibold">
+        <h3 className="mb-1 text-lg font-semibold">
           Score: {result.score} / {totalPoints}
         </h3>
+        {result.submittedAt && (
+          <p id="wd-quiz-submitted-at" className="mb-3 text-sm text-neutral-500">
+            Taken on {new Date(result.submittedAt).toLocaleString()}
+          </p>
+        )}
         {quiz.questions.map((question) => {
           const graded = result.answers.find((a) => a.questionId === question._id);
+          const answerText = () => {
+            if (!graded) return "No answer";
+            if (question.type === "MULTIPLE_CHOICE") {
+              const chosen = question.choices?.find((c) => c._id === graded.answer);
+              return chosen ? chosen.text : "No answer";
+            }
+            if (question.type === "TRUE_FALSE") {
+              return graded.answer === true
+                ? "True"
+                : graded.answer === false
+                  ? "False"
+                  : "No answer";
+            }
+            return graded.answer || "No answer";
+          };
           return (
             <div
               key={question._id}
@@ -125,7 +145,13 @@ export default function QuizTaker({
                   ({question.points} pts)
                 </span>
               </p>
-              <p className="m-0 text-sm text-neutral-700">{question.question}</p>
+              <div
+                className="m-0 mb-2 text-sm text-neutral-700"
+                dangerouslySetInnerHTML={{ __html: question.question }}
+              />
+              <p id={`wd-answer-given-${question._id}`} className="m-0 text-sm font-medium">
+                Your answer: {answerText()}
+              </p>
             </div>
           );
         })}
