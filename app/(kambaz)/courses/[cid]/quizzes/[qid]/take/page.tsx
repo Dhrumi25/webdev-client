@@ -11,21 +11,12 @@ export default function TakeQuiz() {
   const quizId = String(qid);
   const router = useRouter();
   const [quiz, setQuiz] = useState<Quiz | null>(null);
-  const [existingAttempt, setExistingAttempt] = useState<any>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [result, setResult] = useState<any>(null);
 
   useEffect(() => {
     const load = async () => {
       const q = await client.findQuizById(quizId);
       setQuiz(q);
-      try {
-        const last = await client.fetchLastAttempt(quizId);
-        if (last) {
-          setExistingAttempt(last);
-          setSubmitted(true);
-        }
-      } catch {
-      }
     };
     void load();
   }, [quizId]);
@@ -34,8 +25,7 @@ export default function TakeQuiz() {
 
   const onSubmit = async (answers: { questionId: string; answer: any }[]) => {
     const attempt = await client.submitAttempt(quizId, answers);
-    setExistingAttempt(attempt);
-    setSubmitted(true);
+    setResult(attempt);
   };
 
   const backToDetails = () => router.push(`/courses/${courseId}/quizzes/${quizId}`);
@@ -52,14 +42,14 @@ export default function TakeQuiz() {
           Back
         </button>
       </div>
-      {submitted && existingAttempt ? (
+      {result ? (
         <QuizTaker
           quiz={quiz}
           mode="results"
           result={{
-            score: existingAttempt.score,
-            answers: existingAttempt.answers,
-            submittedAt: existingAttempt.submittedAt,
+            score: result.score,
+            answers: result.answers,
+            submittedAt: result.submittedAt,
           }}
         />
       ) : (

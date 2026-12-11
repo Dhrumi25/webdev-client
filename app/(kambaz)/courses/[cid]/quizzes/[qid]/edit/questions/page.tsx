@@ -28,6 +28,7 @@ export default function QuizEditorQuestions() {
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Question | null>(null);
+  const [isNew, setIsNew] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -49,28 +50,33 @@ export default function QuizEditorQuestions() {
 
   const onAddQuestion = () => {
     const q = emptyQuestion();
-    const questions = [...quiz.questions, q];
-    setQuiz({ ...quiz, questions });
     setEditingId(q._id);
     setDraft(q);
+    setIsNew(true);
   };
 
   const onEdit = (question: Question) => {
     setEditingId(question._id);
     setDraft(JSON.parse(JSON.stringify(question)));
+    setIsNew(false);
   };
 
   const onCancel = () => {
     setEditingId(null);
     setDraft(null);
+    setIsNew(false);
   };
 
   const onSaveQuestion = async () => {
     if (!draft) return;
-    const questions = quiz.questions.map((q) => (q._id === draft._id ? draft : q));
+    const exists = quiz.questions.some((q) => q._id === draft._id);
+    const questions = exists
+      ? quiz.questions.map((q) => (q._id === draft._id ? draft : q))
+      : [...quiz.questions, draft];
     await persist(questions);
     setEditingId(null);
     setDraft(null);
+    setIsNew(false);
   };
 
   const onDelete = async (questionId: string) => {
@@ -280,16 +286,18 @@ export default function QuizEditorQuestions() {
     );
   };
 
+  const displayedQuestions = isNew && draft ? [...quiz.questions, draft] : quiz.questions;
+
   return (
     <div id="wd-quiz-editor-questions">
       <p className="mb-2 text-sm font-medium">Total Points: {totalPoints}</p>
 
-      {quiz.questions.length === 0 && (
+      {displayedQuestions.length === 0 && (
         <p id="wd-questions-empty" className="text-neutral-600">No questions yet.</p>
       )}
 
       <ul id="wd-questions-list" className="m-0 mb-3 list-none p-0">
-        {quiz.questions.map((question) =>
+        {displayedQuestions.map((question) =>
           editingId === question._id ? (
             <li key={question._id}>{renderEditor()}</li>
           ) : (
